@@ -76,27 +76,11 @@ description: Implements code changes, writes tests, applies config-driven change
 
 ### 1.4 并行模式判定
 
-满足**全部**条件时，编码前用 AskUserQuestion 询问是否启用多 agent 并行：
+同时满足：①任务契约含 ≥2 个相互独立、无强顺序依赖的切片/文件/模块 ②diff 预算 >100 行或 >3 文件 ③不在 Trivial 通道——编码前用 AskQuestion 问一次：列出检测到的 N 个独立单元，选项"并行（推荐）"= dispatch 到 N 个子 agent 同时做；"串行"= 单 agent 顺序做。
 
-- 执行卡或任务契约含 ≥2 个相互独立的切片 / 文件 / 模块（无强顺序依赖）
-- diff 预算 > 100 行 或 > 3 文件
-- 不在 Trivial 通道
+不问、直接串行：Trivial/单文件改动；单元间有强依赖（B 要等 A 落地）；用户已表态；设计卡 S 必须先于 B 时 S 阶段不并行（B 阶段内独立切片仍可问）。
 
-询问内容：
-
-- header：编码模式
-- 问：检测到 N 个独立单元（具体列出每个单元做什么），是否启用多 agent 并行编码？
-- 选项 A "并行（推荐）"：N 个单元 dispatch 到 N 个子 agent 同时实施，整体耗时显著缩短
-- 选项 B "串行"：单 agent 顺序实施，便于调试与单元互参考
-
-不询问（直接走串行）的场景：
-
-- Trivial / 单文件 / 单函数改动
-- 单元间存在强依赖（B 必须等 A 落地才能写）
-- 用户已明确表态（"按串行做" / "你直接并行"）
-- 设计卡 S/B 顺序里 S 必须先于 B → S 阶段不并行，B 阶段内独立切片可问
-
-并行执行时：每个子 agent 拿到自己的单元契约（Goals / Non-Goals / 涉及文件 / 验证标准）独立执行；主 agent 合并 diff、跑统一验证、处理子 agent 越界 / 冲突、按 P4 顺序提交。子 agent 完成回收后仍要走 §2.5 commit 拆分 + §2.6 验证。
+并行执行时每个子 agent 拿自己的单元契约（Goals/Non-Goals/涉及文件/验证标准）独立做；主 agent 负责合并 diff、跑统一验证、处理越界/冲突、按 P4 顺序提交；子 agent 收工后仍要走 §2.5 commit 拆分 + §2.6 验证。
 
 ## 2. 执行流程
 
@@ -151,7 +135,7 @@ planning 输出的执行卡是任务契约。按 P1：
 
 feature 子模式额外约束（test / config / tidy 见对应 reference）：
 
-- 加载 [code-craftsmanship.md](references/code-craftsmanship.md)，对照欠抽象（U）/ 过抽象（O）双向信号，判断顺序走完
+- 函数签名 ≥5 参数、同组数据反复传递、或即将用 `Strategy/Factory/Manager` 命名时先问三句：①重复 ≥3 处吗？②这组数据业务上有名字吗？③当前有 ≥2 个真实变种吗？——都没命中就维持现状，别抽象；完整信号表和模式选择速查见 [code-craftsmanship.md](references/code-craftsmanship.md)（拿不准时展开）
 - 覆盖任务契约里的全部关键分支（P6）
 - 失败模式表中 High 级**先写 RED 测试**（P3）
 - 失败路径有显式处理（P6）
@@ -188,12 +172,11 @@ feature 子模式额外约束（test / config / tidy 见对应 reference）：
 | # | 反模式 | 触发信号 | 替代动作 |
 |---|---|---|---|
 | **R1** | hallucination | import / API / 库不存在 | grep lockfile / 实际安装；找不到则停下问 |
-| **R2** | silent fake success | try-catch 吞错 / silent default / return None 掩盖 | 显式抛错 / 显式 None 校验（P6） |
+| **R2** | 失败路径缺失 / silent fake success | happy path only / try-catch 吞错 / silent default / return None 掩盖 | 加显式分支处理失败路径，不许吞错（P6） |
 | **R3** | scope creep | 触及 diff 预算外文件 / Non-Goals 里的事 | 停下报告，不擅自扩（P5） |
 | **R4** | over-engineering | 加"未来扩展点" / 提前抽象 | 删；下一切片再加 |
 | **R5** | inconsistent edit | 改公开 API 未同步调用方 | grep 调用方逐项更新 |
-| **R6** | happy path only | 失败路径无显式处理 | 加显式分支或显式拒绝（P6） |
-| **R7** | 修改测试让代码通过 | 改测试断言以适配新代码 | 反过来：先确认测试断言对，再改代码 |
+| **R6** | 修改测试让代码通过 | 改测试断言以适配新代码 | 反过来：先确认测试断言对，再改代码 |
 
 ### 3.2 Final Gate
 

@@ -1,15 +1,10 @@
 # Clarifying Questions（决策驱动变量识别详解）
 
-主文 Step 2.5 已规定 driver 三分类处理 + 先查再问顺序 + 硬门。本 reference 补充 AskUserQuestion 的具体用法、反例、子模式 driver 速查、输出片段。
+主文 §2.3 已规定 driver/边角判定标准 + 先查再问顺序。本 reference 补充 AskQuestion 的具体用法、反例、子模式 driver 速查、输出片段。
 
-## driver 判定标准
+## driver 典型速查
 
-| 情况 | 判定 |
-|---|---|
-| 变量取不同值时，最终推荐**会变**（候选切换 / 切片顺序变 / 选型不同）| **driver**，必须解决 |
-| 变量取不同值时，推荐**不变**或仅细节变 | **边角**，可标"假设" |
-
-driver 典型（必须问或必须查）：
+必须问或必须查（判定标准见主文 §2.3）：
 
 - 选型类：目标平台、用户量级、性能预算、团队规模 / 技术栈、是否跨平台
 - 设计类：是否改公开接口、是否影响数据迁移、并发模型
@@ -18,9 +13,7 @@ driver 典型（必须问或必须查）：
 
 边角典型（可假设）：命名风格、注释语言、import 顺序、不影响推荐的细节配置（日志格式 / 编辑器配置）。
 
-## AskUserQuestion 用法
-
-参考 Anthropic AskUserQuestionTool / Spring AI 共识：
+## AskQuestion 用法
 
 - **优先多选**：列 2-4 个候选答案，每个 description 写"选这个意味着什么"（implication）
 - **每条 question 短**：question ≤25 字；header ≤12 字；options.label ≤5 字
@@ -67,7 +60,7 @@ driver 典型（必须问或必须查）：
 - 团队 TS 经验决定文档生态权重和上手成本
 - 是否跨 App 决定是否保留 Cocos Creator 这类支持原生导出的引擎
 
-正确做法（列候选前用 AskUserQuestion）：
+正确做法（列候选前用 AskQuestion）：
 
 - Q1：游戏类型主要是哪类？ 选项 = 2D 休闲 / 2D 中重度 / 3D / 多人实时；description 写每类对引擎权重的影响
 - Q2：是否需要同时上 App（iOS/Android 原生）？ 选项 = 仅微信小游戏 / 同时上 App / 暂未定
@@ -92,8 +85,8 @@ driver 典型（必须问或必须查）：
 
 | 变量 | 类别 | 取值 | 来源 |
 |---|---|---|---|
-| 游戏类型 | driver | 2D 休闲 | 用户回答（AskUserQuestion Q1） |
-| 跨平台 | driver | 仅微信 | 用户回答（AskUserQuestion Q2） |
+| 游戏类型 | driver | 2D 休闲 | 用户回答（AskQuestion Q1） |
+| 跨平台 | driver | 仅微信 | 用户回答（AskQuestion Q2） |
 | 团队经验 | driver | TS Web | memory: user_role.md |
 | 命名风格 | 边角 | camelCase | 假设（与现有代码一致） |
 ```

@@ -8,127 +8,18 @@ Stars 是弱信号，不是质量结论。依赖选型要综合维护活跃度�
 
 ## 评估维度
 
-### 1. 功能匹配
+| # | 维度 | 检查什么 | 风险信号 |
+|---|---|---|---|
+| 1 | 功能匹配 | 是否解决核心需求（不是相邻问题）、覆盖关键边界场景、支持当前语言/框架/运行时 | 功能过窄需拼多个包 / 过度宽泛难裁剪 |
+| 2 | 维护活跃度 | 最近 commit/release 时间、release 频率、issue 是否有人回应、changelog 是否清晰 | 12 个月以上无 release 且 issue 堆积；archived/deprecated |
+| 3 | 社区和采用 | stars/下载量趋势、被知名项目使用情况、issue 质量 | 只看 stars 不看趋势——曝光≠健康，小众但维护稳定可优于大而废弃的库 |
+| 4 | 维护者和治理 | 贡献者数量、是否单维护者、是否有组织/公司支持、贡献指南 | 单维护者+无 release+issue 堆积；maintainer 突然更换无说明 |
+| 5 | 安全和供应链 | 已知 CVE、`SECURITY.md`、OpenSSF Scorecard、install/postinstall 脚本是否可疑 | high/critical 漏洞未修；包名与官方不一致疑似 typosquatting |
+| 6 | 许可证 | 是否有 LICENSE、是否 OSI 常见许可证（MIT/Apache/BSD 风险低，GPL/AGPL 需结合分发方式评估） | 无 LICENSE 不推荐直接引入；GPL/AGPL 必须提示用户确认 |
+| 7 | 工程质量 | 文档/示例是否清楚、测试和 CI、类型支持、semver 是否可信、bundle size | 文档稀薄、API 频繁破坏性变更 |
+| 8 | 项目适配 | 是否与已有依赖重复、是否符合当前框架/目录结构、是否需要 adapter、迁移和退出路径 | 强侵入项目架构、无退出路径 |
 
-- 是否解决当前核心需求，而不是只解决相邻问题？
-- API 是否覆盖关键边界场景？
-- 是否过度复杂或过度宽泛？
-- 是否支持当前语言、框架、运行时和部署环境？
-
-### 2. 维护活跃度
-
-检查：
-
-- 最近 commit 时间
-- 最近 release/publish 时间
-- release 频率是否稳定
-- issue 是否有人回应
-- PR 是否有人 review/merge
-- changelog 是否清晰
-
-风险信号：
-
-- 12 个月以上无 release 且 issue 堆积
-- 18 个月以上无明显维护活动
-- archived、deprecated、停止维护公告
-- breaking changes 无迁移文档
-
-查证命令见末尾"各语言查证命令"。
-
-### 3. 社区和采用
-
-检查：
-
-- stars/forks/watchers
-- npm/PyPI/Maven/Cargo 下载量和趋势
-- dependent packages 或被知名项目使用情况
-- discussions、Discord、论坛、Stack Overflow 活跃度
-- issue 质量和社区回应
-
-注意：
-
-- stars 代表曝光和历史热度，不等于当前健康。
-- 下载量要看趋势，不只看绝对数。
-- 小众但维护稳定的库可以优于大而废弃的库。
-
-### 4. 维护者和治理
-
-检查：
-
-- 活跃贡献者数量
-- 是否单维护者
-- 是否有组织、基金会或公司支持
-- 是否有贡献指南、CODEOWNERS、治理说明
-- 是否有 bus factor 风险
-
-风险信号：
-
-- 单维护者 + 无 release + 大量未处理 issue
-- maintainer 突然更换且无说明
-- 发布者和 GitHub 仓库身份不一致
-
-### 5. 安全和供应链
-
-检查：
-
-- 已知 CVE 和 advisories
-- `npm audit`、`pip audit`、Snyk、OSV、deps.dev 等结果
-- 是否有 `SECURITY.md`
-- OpenSSF Scorecard 或同类安全评分
-- 是否使用危险 install/postinstall scripts
-- 依赖树是否过深，是否引入高风险 transitive dependencies
-- 是否有 signed releases、provenance、checksums 或 lockfile 支持
-
-风险信号：
-
-- high/critical 漏洞未修
-- 无安全报告渠道
-- 包名和官方项目不一致，疑似 typosquatting
-- 新包发布时间很短但要求高权限或安装脚本复杂
-
-查证命令见末尾"各语言查证命令"和"OpenSSF / 供应链工具"。
-
-### 6. 许可证
-
-检查：
-
-- 是否有 LICENSE 文件
-- 是否是 OSI 常见许可证
-- MIT/Apache/BSD 通常风险较低
-- GPL/AGPL/LGPL/MPL 等需结合项目分发方式评估
-- 商业限制、云服务限制、双许可证条款
-
-阻断：
-
-- 无 LICENSE 时，不推荐直接引入。
-- GPL/AGPL 类许可证必须提示用户确认。
-
-### 7. 工程质量
-
-检查：
-
-- 文档和最小示例是否清楚
-- 测试是否存在，CI 是否通过
-- TypeScript 类型或类型存根是否维护
-- API 是否稳定，semver 是否可信
-- bundle size、tree-shaking、side effects
-- SSR、浏览器、Node、Python 版本、平台兼容性
-
-辅助工具：
-
-- JS bundle 体积：Bundlephobia、pkg-size
-- TS 类型：内置类型 / DefinitelyTyped / `exports` / `types` 字段
-- Python 类型：`py.typed`、type stubs、mypy / pyright 支持
-
-### 8. 项目适配
-
-检查：
-
-- 是否和当前项目已有依赖重复
-- 是否符合当前框架和目录结构
-- 是否需要 adapter 封装
-- 是否影响包体、构建时间、运行性能
-- 是否有迁移和退出路径
+各语言具体查证命令见下方"各语言查证命令"，跨语言工具见"OpenSSF / 供应链工具"。
 
 ## 各语言查证命令
 
