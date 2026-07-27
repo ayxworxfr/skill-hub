@@ -43,6 +43,12 @@ LLM 不在"遵守"规则，是在概率空间选下一个 token。Skill 设计�
 
 ## Skill 列表
 
+### 基础判断（叠加所有其它 Skill，不参与路由竞争）
+
+| Skill | 用途 | 子模式 |
+|---|---|---|
+| `exercising-judgment` | 动手前把字面指令翻译成真实意图，资料当证据不当结论，方案要有审美，该反对时反对 | — |
+
 ### 规划与决策
 
 | Skill | 用途 | 子模式 |
@@ -85,6 +91,8 @@ LLM 不在"遵守"规则，是在概率空间选下一个 token。Skill 设计�
 
 ## 路由（命中第一个匹配项）
 
+`exercising-judgment` 不参与下面的路由竞争——它是叠加层，跟任何一个命中的 Skill 一起生效，负责"这一步该不该做、要不要先说点什么"，不决定走哪条具体流程。
+
 1. `planning` — 要方案 / 取舍 / 选型 / 拆解大需求 / 还没准备写代码
 2. `reading-code` — 先读代码、梳理职责 / 调用链 / 数据流
 3. `designing-frontend` — 前端 UI / 布局 / 组件 / 设计系统
@@ -125,24 +133,20 @@ LLM 不在"遵守"规则，是在概率空间选下一个 token。Skill 设计�
 
 ## 目录结构
 
-本仓库中 skills 位于 `cursor/` 子目录；安装后平铺到客户端 skill home：
-
-```text
-skill-hub/                    # Git 仓库
-  cursor/
-    README.md                 # 本文件
-    planning/
-      SKILL.md
-      references/
-    building/
-    git-safety/
-      scripts/
-    ...
-
-~/.cursor/skills/             # npx --cursor 或 make install-cursor 安装结果
-  planning/
-  building/
-  ...
+```
+.cursor/
+├── README.md          # 本文件，对外介绍 + 路由
+├── planning/
+│   ├── SKILL.md
+│   └── references/    # 按需加载的细则
+├── building/
+│   ├── SKILL.md
+│   └── references/
+├── git-safety/
+│   ├── SKILL.md
+│   ├── references/
+│   └── scripts/       # 危险操作硬阻断（pre-commit hook）
+└── ...（其它 Skill）
 ```
 
 每个 Skill 自包含：主文件 + 一层 `references/`（不嵌套）+ 可选 `scripts/` / `assets/`。Skill 之间不互相 import 文件。

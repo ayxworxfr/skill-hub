@@ -6,7 +6,7 @@ candidate findings for human review. Each candidate includes the matched
 pattern, location, and severity hint.
 
 Linked to:
-  - building/SKILL.md §3.1 R1-R7 (AI anti-patterns)
+  - building/SKILL.md §3 R1-R7 (AI anti-patterns)
   - git-safety/SKILL.md §安全规则 (sensitive files)
 
 Usage:

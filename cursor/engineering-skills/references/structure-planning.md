@@ -31,7 +31,7 @@ skill-name/
 |---|---|---|
 | 入口路由 / 子模式判定 / Core Principle | **主 SKILL.md** | 必须始终在内存 |
 | 共用骨架（适用所有子模式的步骤纲领） | **主 SKILL.md** | 但只留摘要 + 链接 |
-| Final Gate / 禁止输出 | **主 SKILL.md** | 输出前最后一道关 |
+| 硬阻断表 / 禁止输出 | **主 SKILL.md** | 输出前最后一道关，单一声明处 |
 | 子模式专属流程 | **references/<sub-mode>.md** | 一个子模式一个文件 |
 | > 100 行的细则 | **references/topic.md** | 包含 TOC |
 | > 30 行的表格 | **references/topic.md** | 主文件留摘要 |
@@ -51,9 +51,9 @@ skill-name/
 
 | 文件 | 角色 | 预估行数 | 内容范围（≤3 句） | 留主 / 拆出的理由 |
 |---|---|---|---|---|
-| SKILL.md | 入口 + 路由 + 共用骨架 | 180 | Core Principle / 子模式判定 / 7 步流程摘要 / Final Gate / 禁止输出 | 必须始终在内存 |
+| SKILL.md | 入口 + 路由 + 共用骨架 | 180 | Core Principle / 子模式判定 / 7 步流程摘要 / 硬阻断表 / 禁止输出 | 必须始终在内存 |
 | references/foo.md | new 子模式专属流程 | 120 | new 模式 6 步详细 + 输出片段 | 子模式专属，不污染 revise/audit |
-| references/bar.md | 长表细则 | 90 | 5 模式落点逐项展开 | 表 >30 行 |
+| references/bar.md | 长表细则 | 90 | 设计模式落点逐项展开 | 表 >30 行 |
 | scripts/check.py | 行数 / 字符数 / 链接核对 | 60 | 输入 SKILL.md 路径，输出 PASS/FAIL 列表 | 确定性计算，AI 算容易漏 |
 ```
 
@@ -67,7 +67,7 @@ skill-name/
 | 表格 > 30 行 | 独立 reference |
 | 完整代码 / 长模板 inline | 拆到 reference 或 assets |
 | 同一段内容 ≥2 处出现 | 留一份，其它链接过去 |
-| 多个 check 列表互相覆盖 | 合并为单层 Final Gate |
+| 多个 check 列表互相覆盖 | 合并为单一硬阻断表 / 禁止输出表 |
 
 ## 4. 写入顺序（防注意力污染）
 
@@ -137,9 +137,9 @@ Anthropic 的 SKILL.md 工作原理：
 
 | 文件 | 角色 | 行数 | 理由 |
 |---|---|---|---|
-| SKILL.md | 入口 + 7 步路由 + Final Gate + 禁止输出 | ~180 | 主流程必须常驻 |
+| SKILL.md | 入口 + 7 步路由 + 硬阻断表 + 禁止输出 | ~180 | 主流程必须常驻 |
 | anthropic-spec.md | 规范字段 / 限额 / 反例 | ~150 | 长规范细则 |
-| design-patterns.md | 5 模式逐项展开 | ~250 | 大表格 + 详细示例 |
+| design-patterns.md | 6 模式逐项展开 | ~250 | 大表格 + 详细示例 |
 | skill-skeletons.md | 4 类骨架模板 | ~160 | 分类内容 |
 | extension-capabilities.md | scripts/hooks/MCP/plugin 决策 | ~440 | 跨多能力的长决策 |
 | audit-checklist.md | audit 子模式核对项 | ~230 | 子模式专属 + 长 checklist |

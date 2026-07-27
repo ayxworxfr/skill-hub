@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 
 const SKILLS = [
+  'exercising-judgment',
   'planning',
   'reading-code',
   'designing-frontend',

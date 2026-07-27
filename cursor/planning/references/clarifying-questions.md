@@ -1,6 +1,6 @@
 # Clarifying Questions（决策驱动变量识别详解）
 
-主文 §2.3 已规定 driver/边角判定标准 + 先查再问顺序。本 reference 补充 AskQuestion 的具体用法、反例、子模式 driver 速查、输出片段。
+主文 §2.3 已规定 driver/边角判定标准 + 先查再问顺序。本 reference 补充 AskQuestion 的具体用法、反例、子模式 driver 速查。
 
 ## driver 典型速查
 
@@ -76,19 +76,4 @@
 | large | 灰度需求 / 是否阻塞他人 / 上线窗口 / 切片粒度偏好 |
 | deps | 平台 / 规模 / 已有依赖 / 许可证约束 / 维护成本承受度 / 是否跨平台导出 |
 
-## 输出片段
-
-在"意图与边界"之后、"项目事实"之前追加：
-
-```markdown
-## 决策驱动变量
-
-| 变量 | 类别 | 取值 | 来源 |
-|---|---|---|---|
-| 游戏类型 | driver | 2D 休闲 | 用户回答（AskQuestion Q1） |
-| 跨平台 | driver | 仅微信 | 用户回答（AskQuestion Q2） |
-| 团队经验 | driver | TS Web | memory: user_role.md |
-| 命名风格 | 边角 | camelCase | 假设（与现有代码一致） |
-```
-
-边角不必逐条列；driver 必须全部列出并标来源。
+driver 必须在"决策驱动变量"里全部列出并标来源（用户回答 / 项目事实路径 / memory）；边角不必逐条列。

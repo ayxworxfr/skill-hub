@@ -5,199 +5,105 @@ description: Implements code changes, writes tests, applies config-driven change
 
 # Building（编码执行）
 
-## Core Principle
+## 设计理念
 
-把"做改动"收敛为可验证交付：消费 planning 执行卡作为任务契约，先读现有模式、做最小完整实现、用证据证明结果。
+把"做改动"收敛为可验证交付：消费 planning 的执行卡作为任务契约，先读现有模式再动手，做最小完整实现，用证据（命令 + 结果）证明做完了，不是嘴上说完了。
 
-锚定原则（**唯一完整声明**，下文按编号引用，不复述）：
+几条贯穿全程的判断：
 
-- **P1 消费 plan 卡**：有卡按卡执行，所有字段当硬约束，不二次设计
-- **P2 read-before-write**：grep / read 实际文件，找到现有同类实现再下笔
-- **P3 跑 RED→GREEN**（推荐 TDD）：失败模式表里 High 级先写失败测试，看到红再写绿
-- **P4 拆 S/B commit**（Tidy First）：结构改和行为改不在同一 commit
-- **P5 守 diff 预算**：触及未列文件即停下报告，不擅自扩
-- **P6 覆盖失败路径**：不允许 happy path only / try-catch 吞错 / silent default
-- **P7 硬阻断 AI 反模式**：见 [§3.1 反模式硬阻断表](#31-反模式硬阻断表唯一完整声明)
+- **先读再写**：动手前 grep/read 实际文件，找到现有同类实现、调用方、测试方式，不凭记忆假设项目长什么样。
+- **完整实现，不是能跑就行**：任务契约里的关键分支都要覆盖，失败路径要显式处理——happy path only、try-catch 吞错、silent default 都是没做完，不是"做完了但简化了"。
+- **不做无谓抽象**：重复 ≥3 处、这组数据业务上有名字、当前有 ≥2 个真实变种，才值得抽象；否则直接写最直白的实现。"为未来扩展"预留的抽象层是负债不是资产，下一个真实需求出现时再加。
+- **结构改和行为改分开**（Tidy First）：抽函数/改名/删 dead code 这类不改行为的整理，和真正改行为的实现分成不同 commit，各自能独立验证、独立回退。
+- **失败模式先想清楚，High 级先写红测试**：有 planning 给的失败模式表，对应 High 级先写会失败的测试再实现，看到红变绿才算完成对应那一条。
+- **验证要有证据**：跑了什么命令、结果是什么，写清楚；说不清楚就是没验证，不能说"应该没问题"。
 
-## 术语小词典
-
-外来术语首次出现位置一行兜底，避免跨 skill 漂移：
-
-| 术语 | 定义 | 来源 |
-|---|---|---|
-| 对齐卡 / 方案卡 / 设计卡 | planning 三档产物，分别承载"问题/范围对齐"、"方案选择 + Decision Drivers"、"切片 + 失败模式" | [planning](../planning/SKILL.md) |
-| Walking Skeleton | 跨全栈最薄的端到端可运行切片 | [planning](../planning/SKILL.md) |
-| Decision Drivers | 选型时的硬约束维度（性能 / 团队熟悉度 / 兼容性等） | [planning](../planning/SKILL.md) |
-| 失败模式表 | 设计卡里 High / Med / Low 三级失败枚举 + 对应验证 | [planning](../planning/SKILL.md) |
-| S 类 / B 类 commit | Kent Beck Tidy First：Structural（不改 user-visible 行为） / Behavioral（改行为） | 本 skill §2.5 |
-| RED→GREEN | TDD 红绿循环：先写失败测试见红，再写实现见绿 | 本 skill P3 |
-
-## 1. 决策框架
-
-入口决策表：先判规模，再判子模式，最后判并行。
+## 1. 决策路由
 
 ### 1.1 是否走 building
 
 | 任务类型 | 走哪 |
 |---|---|
-| 新增 / 修改业务逻辑、脚本、工具函数、模块能力 | building |
-| 写新测试 / 为 bug 补回归 / 为重构建立行为保护 | building |
+| 新增/修改业务逻辑、脚本、工具函数、模块能力 | building |
+| 写新测试/为 bug 补回归/为重构建立行为保护 | building |
 | 改字段名、模型名、provider、目录、文件格式、构建配置、feature flag | building |
-| 在 feature / fix 前做结构整理（抽函数 / 改名 / 删 dead code） | building |
+| 在 feature/fix 前做结构整理（抽函数/改名/删 dead code） | building |
 | 报错、异常结果、根因排查 | [debugging](../debugging/SKILL.md) |
 | 只要方案或架构取舍 | [planning](../planning/SKILL.md) |
-| 行为不变的结构整理且**跨多文件 / 大重构** | [refactoring](../refactoring/SKILL.md) |
-| 前端 UI / 布局 / 组件设计 | [designing-frontend](../designing-frontend/SKILL.md) |
+| 行为不变的结构整理且跨多文件/大重构 | [refactoring](../refactoring/SKILL.md) |
+| 前端 UI/布局/组件设计 | [designing-frontend](../designing-frontend/SKILL.md) |
 | 代码审查 | [reviewing-code](../reviewing-code/SKILL.md) |
 | 提交、push、PR | [git-safety](../git-safety/SKILL.md) |
 
-### 1.2 任务规模档位
+### 1.2 子模式
 
-满足**全部**条件可走 Trivial 直达，跳过 §2 完整流程：
-
-- 改动 ≤ 10 行
-- 单文件、不跨模块
-- 无逻辑分支变化（改字面量、改文案、加日志、调单个配置项）
-- 无新依赖、无新接口、无新公共 API
-- 不涉及敏感文件、不涉及 git 提交
-
-否则进 §2。**不确定时往上走一档，绝不下降。**
-
-### 1.3 子模式判定
-
-| 用户信号 | 子模式 | 加载 reference |
+| 用户信号 | 子模式 | reference |
 |---|---|---|
-| 实现 / 新增功能 / 补能力 / 改业务逻辑 / 写脚本 / 工具函数 | **feature** | （主文件，TDD 时叠加 writing-tests.md） |
-| 写测试 / 加回归 / 覆盖 X 行为 / 补单元测试 / 集成测试 | **test** | [writing-tests.md](references/writing-tests.md) |
-| 改 YAML / JSON / env / feature flag / 路径 / 构建配置 / 模型 / provider | **config** | [config-changes.md](references/config-changes.md) |
-| Tidy 一下 / 先整理结构 / 抽函数 / 改名 / 删 dead code（不改行为） | **tidy** | [tidy.md](references/tidy.md) |
+| 实现/新增功能/补能力/改业务逻辑/写脚本/工具函数 | feature | （主文件，TDD 时叠加 writing-tests.md） |
+| 写测试/加回归/覆盖 X 行为/补单元测试/集成测试 | test | [writing-tests.md](references/writing-tests.md) |
+| 改 YAML/JSON/env/feature flag/路径/构建配置/模型/provider | config | [config-changes.md](references/config-changes.md) |
+| Tidy 一下/先整理结构/抽函数/改名/删 dead code（不改行为） | tidy | [tidy.md](references/tidy.md) |
 
-一个任务可能跨多个子模式。**Tidy 必须先于 feature**，分别 commit（P4）。
+一个任务可能跨多个子模式，tidy 必须先于 feature，分别 commit。
 
-### 1.4 并行模式判定
+改动 ≤10 行、单文件、无逻辑分支变化、无新依赖/接口、不涉及敏感文件或 git 提交——这类小改动可以跳过下面 §2 的完整流程直接做；不确定就按完整流程走。
 
-同时满足：①任务契约含 ≥2 个相互独立、无强顺序依赖的切片/文件/模块 ②diff 预算 >100 行或 >3 文件 ③不在 Trivial 通道——编码前用 AskQuestion 问一次：列出检测到的 N 个独立单元，选项"并行（推荐）"= dispatch 到 N 个子 agent 同时做；"串行"= 单 agent 顺序做。
+### 1.3 要不要拆并行
 
-不问、直接串行：Trivial/单文件改动；单元间有强依赖（B 要等 A 落地）；用户已表态；设计卡 S 必须先于 B 时 S 阶段不并行（B 阶段内独立切片仍可问）。
-
-并行执行时每个子 agent 拿自己的单元契约（Goals/Non-Goals/涉及文件/验证标准）独立做；主 agent 负责合并 diff、跑统一验证、处理越界/冲突、按 P4 顺序提交；子 agent 收工后仍要走 §2.5 commit 拆分 + §2.6 验证。
+任务契约里有 ≥2 个互相独立、无强依赖的切片/文件/模块，且预期改动 >100 行或 >3 个文件：用 AskQuestion 问一次，选项是"并行（dispatch 到多个子 agent 同时做）"还是"串行"。单文件小改动、单元间有强依赖（B 要等 A 落地）、用户已表态时不用问，直接串行。并行时每个子 agent 拿自己的单元契约独立做，主 agent 负责合并、跑统一验证、按 tidy → feature 顺序提交。
 
 ## 2. 执行流程
 
-### 2.1 建立任务契约
+### 2.1 任务契约
 
-planning 输出的执行卡是任务契约。按 P1：
+planning 给了执行卡：把 Goals/Non-Goals/diff 预算/项目事实/调用方 grep/失败模式/结构改-行为改顺序当硬约束，不二次设计。没给卡且任务跨多文件或改公开接口：回 planning 补一份再回来。没给卡且是简单任务：自己写清楚目标/非目标/输入输出/diff 预算/验收这五项再动手。
 
-- **有卡**：把每个字段当硬约束（Goals / Non-Goals / diff 预算 / 项目事实 / 调用方 grep / 失败模式 ↔ 验证 / S/B 顺序 / 切片入口与完成标志），不二次设计
-- **无卡且任务跨多文件 / 改公开接口** → 回 planning 出卡再回来
-- **无卡且 Trivial / 单一目标** → 自填最小契约 5 字段：目标 / 非目标 / 输入输出 / diff 预算 / 验收
+### 2.2 读现有模式
 
-字段细节以执行卡本身为准，本文件不重述。
+动手前至少看一遍：入口文件和直接调用方、被改逻辑的上下游数据流、相邻测试/配置/类型定义/错误处理方式、项目已有同类实现和命名习惯、依赖来源（package.json/requirements.txt/go.mod 等 lockfile 里确认库真的存在）。
 
-### 2.2 读取现有模式
+### 2.3 实施
 
-按 P2 至少检查：
+跟随项目现有代码风格和目录结构；删除已失效旧逻辑，不注释保留废代码（保留有意义的现有注释）；不写占位函数/空分支/伪实现；新注释只解释不明显的业务约束或关键判断。
 
-- 入口文件和直接调用方
-- 被改逻辑的上下游数据流
-- 相邻测试、配置、类型定义、错误处理方式
-- 项目已有同类实现、命名、目录、工具函数
-- import / API / 库的来源（package.json / requirements.txt / go.mod 等 lockfile）
+要不要抽象，按顺序问：这段逻辑重复了 ≥3 处吗？这组数据/状态业务上有名字吗？当前有 ≥2 个真实变种吗？——都没命中就维持现状，别抽象；命中了具体抽什么、什么信号提示"抽多了"，以及依赖该接具体还是接抽象、副作用该不该从计算逻辑摘出去，见 [code-craftsmanship.md](references/code-craftsmanship.md)。
 
-### 2.3 中段自检
+函数 >20 行、嵌套 >3 层、参数 >4 个、单文件核心逻辑 >100 行——这些是复杂度信号，先判断是新功能本身复杂（正常，往下切片）还是历史欠账（先走 tidy 子模式清一遍再实现）。
 
-进入实施前 checkbox 全过：
+feature 子模式额外要求：覆盖任务契约里的全部关键分支；失败模式表里 High 级先写会失败的测试再写实现；失败路径显式处理，不吞错、不 silent default；边界条件（空、null、空集合、超大、并发、时序）显式处理或显式拒绝；改了公开接口，调用方 grep 出来的每个位置都要验证过。
 
-- [ ] 已消费 plan 卡（如有），任务契约字段齐全（P1）
-- [ ] 已读到现有模式，能引用具体 文件:函数（P2）
-- [ ] 任务契约的关键分支都有对应实现路径
-- [ ] 没有把任务实际是 bug / 重构 / 前端 / 配置的情况误判为 feature
-- [ ] 已加载子模式对应 reference（按 §1.3）
-- [ ] diff 预算心里有数（P5）
+### 2.4 拆 commit
 
-任一未通过 → 回 §2.1-2.2 补；归类错了切对应 skill。
+结构改（tidy 产物，不改 user-visible 行为）和行为改（feature/test/config 产物）分开 commit，顺序固定：结构改 → 跑测试通过 → 行为改 → 跑新测试通过。message 用 `tidy:`/`feat:`/`fix:`/`test:`/`config:` 区分。plan 卡如果指定了顺序，按卡执行。
 
-### 2.4 实施
+### 2.5 验证
 
-按 §1.3 子模式 + §1.4 并行决策执行。
+按 [verifying](../verifying/SKILL.md) 选最小有效验证：失败模式表里 High 级测试现在变绿；相关单元测试/集成测试；lint/typecheck/build；调用方 grep 出来的位置编译/类型检查通过；必要时手动复现或做文件/输出对比。每条验证写清楚跑了什么命令、结果是什么；没法验证的地方写清楚原因和剩余风险，不要略过不提。
 
-共用规则：
+## 3. AI 常见反模式
 
-- 跟随项目现有代码风格和目录结构
-- 删除已失效旧逻辑，不注释保留废代码（保留有意义的现有注释）
-- 不新增临时兼容、占位分支、默认值掩盖问题
-- 不为未来假设做抽象
-- 不顺手重构无关模块（要做 tidy → 先 tidy commit 再 feature commit）
-- 不写占位函数、空分支、伪实现
-- 新注释只解释不明显的业务约束或关键判断
+命中任一，说明这段实现没做完，回去改，不算完成（`reviewing-code` 的 `scan_review_signals.py` 按下表编号扫描 diff 候选信号，编号不要改）：
 
-复杂度信号（命中 ≥1 项 → 看是否要先走 tidy 子模式）：函数 > 20 行 / 嵌套 > 3 层 / 参数 > 4 个 / 单文件核心逻辑 > 100 行。判断：是新功能堆出来的复杂度（→ 切片）还是历史欠账（→ tidy 先）。
-
-feature 子模式额外约束（test / config / tidy 见对应 reference）：
-
-- 函数签名 ≥5 参数、同组数据反复传递、或即将用 `Strategy/Factory/Manager` 命名时先问三句：①重复 ≥3 处吗？②这组数据业务上有名字吗？③当前有 ≥2 个真实变种吗？——都没命中就维持现状，别抽象；完整信号表和模式选择速查见 [code-craftsmanship.md](references/code-craftsmanship.md)（拿不准时展开）
-- 覆盖任务契约里的全部关键分支（P6）
-- 失败模式表中 High 级**先写 RED 测试**（P3）
-- 失败路径有显式处理（P6）
-- 边界条件（空、null、空集合、超大、并发、时序）显式处理或显式拒绝
-- 调用方 grep 列出的位置改完后**逐项验证**
-
-### 2.5 拆 S/B commit
-
-按 P4：S 类（Structural，tidy 子模式产物，不改 user-visible 行为）+ B 类（Behavioral，feature / test / config 产物）。
-
-**顺序固定**：S → 跑测试通过 → B → 跑新测试通过。每类一次 commit。message 用 `tidy:` / `feat:` / `fix:` / `test:` / `config:` 区分。
-
-设计卡级 S/B 顺序由 plan 卡指定；building 按卡执行。
-
-### 2.6 验证
-
-按 [verifying](../verifying/SKILL.md) 选最小有效验证：
-
-- 失败模式表里 High 级 RED 测试现在变绿（P3）
-- 相关单元测试 / 集成测试
-- lint / typecheck / build
-- 调用方 grep 列出的位置编译 / 类型检查通过
-- 手动复现路径
-- 文件 / 输出对比
-
-无法验证时写清原因、已检查内容和剩余风险。
-
-## 3. 质量门
-
-### 3.1 反模式硬阻断表（唯一完整声明）
-
-实施过程任意一项命中 → 停下重做。下文 Final Gate 按编号引用，不复述：
-
-| # | 反模式 | 触发信号 | 替代动作 |
+| # | 反模式 | 触发信号 | 怎么改 |
 |---|---|---|---|
-| **R1** | hallucination | import / API / 库不存在 | grep lockfile / 实际安装；找不到则停下问 |
-| **R2** | 失败路径缺失 / silent fake success | happy path only / try-catch 吞错 / silent default / return None 掩盖 | 加显式分支处理失败路径，不许吞错（P6） |
-| **R3** | scope creep | 触及 diff 预算外文件 / Non-Goals 里的事 | 停下报告，不擅自扩（P5） |
-| **R4** | over-engineering | 加"未来扩展点" / 提前抽象 | 删；下一切片再加 |
-| **R5** | inconsistent edit | 改公开 API 未同步调用方 | grep 调用方逐项更新 |
-| **R6** | 修改测试让代码通过 | 改测试断言以适配新代码 | 反过来：先确认测试断言对，再改代码 |
+| R1 | hallucination | import/API/库不存在 | grep lockfile/实际安装确认，找不到就停下问 |
+| R2 | silent fake success | happy path only/try-catch 吞错/silent default/return None 掩盖 | 加显式分支处理失败路径，查清楚为什么数据会异常，修根因，不是糊住 |
+| R3 | scope creep | 触及 diff 预算外的文件/Non-Goals 里的事 | 停下报告，不擅自扩大范围 |
+| R4 | over-engineering | 加"未来扩展点"/提前抽象 | 删掉，等下一个真实需求出现时再加 |
+| R5 | inconsistent edit | 改公开接口未同步调用方 | grep 调用方逐个改完验证 |
+| R7 | 改测试让代码通过 | 改测试断言以适配新代码 | 反过来：先确认测试断言对，再改代码 |
 
-### 3.2 Final Gate
+## 4. 禁止输出
 
-输出前扫流程层级三件事（不重扫 R 表 / 禁止输出表，那是 §3.1 / §4 各自的事）。任一违规不得声称完成：
-
-1. **扫 plan 卡字段覆盖**（§2.1 + §2.5）：Goals / Non-Goals / diff 预算 / 失败模式 / 调用方 grep / S/B 顺序（含 commit message 前缀 `tidy:` 在 `feat / fix / test / config:` 前）/ 切片完成标志，逐项核对实现是否覆盖；含子模式专属字段（test / config / tidy reference 末尾"输出片段"）
-2. **扫验证段**（§2.6）：每条验证写了具体命令 + 实际结果（不是"已运行"）；High 级失败模式有 RED→GREEN 证据
-3. **扫并行决策**（§1.4）：满足触发条件时回复里必须能找到用户对并行 / 串行的明确选择；缺即违规
-
-## 4. 共用禁止输出
-
-| 禁止输出 | 替代动作 |
+| 别说 | 改说 |
 |---|---|
-| "先做一个简单版" / "常见场景可以用了" | 交付完整实现，或明确说明阻塞缺口；对照验收列出覆盖和未覆盖路径 |
-| "其他保持不变" / "应该没问题" | 明确列出未修改范围（让 diff 自证）+ 给验证命令 + 实际结果 |
-| "这里加个兜底" | 追溯为什么数据 / 状态会异常并修根因（R2） |
-| "AI 自己看着办" | 检查项 + 验证命令明确写出 |
-| "结构和功能一起改" | 拆 S/B：先 tidy commit 再 feature commit（P4 + §2.5） |
-| "我直接并行帮你做了" / "全部串行最稳" | 按 §1.4 询问，把选择权交用户 |
+| "先做一个简单版"/"常见场景可以用了" | 交付完整实现，或明确说阻塞在哪，对照验收列出覆盖和未覆盖的路径 |
+| "其他保持不变"/"应该没问题" | 列出没改动的范围，给验证命令和实际结果 |
+| "结构和功能一起改了" | 拆结构改/行为改两次 commit，先 tidy 再 feature |
+| "我直接并行/串行帮你做了" | 按 §1.3 的判断问一次，把选择权交给用户 |
+| "AI 自己看着办" | 写明确的检查项和验证命令 |
 
-子模式独有禁止输出见对应 reference。
+子模式独有的禁止项见对应 reference 末尾。
 
 ## 5. 输出骨架
 
@@ -214,15 +120,15 @@ feature 子模式额外约束（test / config / tidy 见对应 reference）：
 - 改了什么行为：
 - 复用的项目模式：<具体文件:函数>
 - 删除 / 适配的旧逻辑：
-- 调用方 grep 验证（公开接口）：
+- 调用方 grep 验证（改公开接口时）：
 
-## 失败模式与 RED 测试
+## 失败模式与测试
 - 引用失败模式表：F-1, F-3
-- 写了哪些 RED 测试 + 现在状态：绿 / 仍红（说明）
+- 对应测试 + 现在状态：绿 / 仍红（说明）
 
 ## commit 拆分
-- S 类（tidy）：commit 1, 2 ...
-- B 类（feat / fix / config）：commit 3, 4 ...
+- 结构改（tidy）：commit 1, 2 ...
+- 行为改（feat / fix / config）：commit 3, 4 ...
 
 ## 验证
 - 已运行：<命令>
@@ -230,9 +136,7 @@ feature 子模式额外约束（test / config / tidy 见对应 reference）：
 - 覆盖路径 / 未验证：
 
 ## 残留
-- <未验证项 / 越界检测 / 风险；没有写"无"是逃逸>
+- <未验证项 / 越界检测 / 风险；没有就写"无">
 ```
 
-子模式追加片段：test / config / tidy 各自见对应 reference 末尾"输出片段"。feature 无独立追加。
-
-不能省的核心字段：任务契约、实施（行为变更 + 复用模式引用 + 调用方 grep 验证）、验证（具体命令 + 结果）、残留。
+子模式追加片段：test / config / tidy 各自见对应 reference 末尾"输出片段"，feature 无独立追加。不能省的核心字段：任务契约、实施、验证、残留。

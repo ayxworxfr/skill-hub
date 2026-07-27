@@ -15,7 +15,7 @@ Review 是找风险，不是复述改动。先列 findings，再给总结。**�
 - **P2 有证据**：每条 finding 必须能引用具体 文件:行 + 触发场景；无证据进 Open Questions
 - **P3 六维度**：正确性 / 回归 / 数据 / 结构 / 安全 / 验证，详 [review-dimensions.md](references/review-dimensions.md)，每维度都要给"已检查"或"已检查无问题"的证据
 - **P4 finding 六字段**：等级 / 位置 / 问题 / 影响 / 触发场景 / 修复方向，缺一不可
-- **P5 联动反模式扫描**：先跑 [scan_review_signals.py](scripts/scan_review_signals.py) 出候选清单，再人工判定；这是与 [building](../building/SKILL.md) §3.1 R 表的固定联动
+- **P5 联动反模式扫描**：先跑 [scan_review_signals.py](scripts/scan_review_signals.py) 出候选清单，再人工判定；这是与 [building](../building/SKILL.md) §3 R 表的固定联动
 - **P6 范围闭合**：所有声明的审查范围必须实际看过；未看完不得说"无问题"
 
 ## 适用范围

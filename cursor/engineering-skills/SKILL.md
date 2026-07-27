@@ -7,18 +7,21 @@ description: Writes, revises, or audits SKILL.md files including frontmatter, re
 
 ## Core Principle
 
-写 skill 不是写一段提示词，是在概率空间里改地形：动作动词降低正确路径阻力，检查门和阻断条件抬高错误路径成本，progressive disclosure 让主文件保持可扫描。
+写 skill 不是写一段提示词，是在概率空间里改地形：动作动词降低正确路径阻力，禁止输出表抬高错误路径成本，progressive disclosure 让主文件保持可扫描。
+
+默认动作：讲清楚设计理念 + 一张禁止输出表，D1/D4/D5/D6 必做。检查门（D2）和分层提醒（D3）按需加，只用在 AI 真实会抄近道且一句话讲不清的场景，不是标配。输出骨架（D6/P9）单独判断，跟检查门/分层提醒不是一类东西：输出会被复用或被下游消费时必须有骨架，跟是否精简门禁无关。
 
 锚定原则（**唯一完整声明**，下文按编号引用，不复述）：
 
 - **P1 结构先于内容**：动笔前先做文件预算 + 建空骨架（详 §2.1）
 - **P2 单一来源（DRY）**：同一规则只完整声明一次，其他位置引用编号
-- **P3 三层防御上限**：Core 声明 + 中段自检引用 + Final Gate 引用——第 4 处即噪音
+- **P3 默认单层声明**：一条规则默认只在一处完整声明（通常是禁止输出表）；只有规则复杂到一句话讲不清、且流程长到中段容易丢时，才加一次中段提醒，最多两层
 - **P4 整数编号 + 章节正交**：步骤 X.Y 整数（禁 X.5 / X.0 / Xa）；维度互斥不交叉
 - **P5 术语统一**：外来术语在小词典定义，避免跨 skill 漂移
 - **P6 动作化**：每个步骤动词起手（搜索 / 列出 / 检查 / 统计 / 对照），禁"注意 X"
 - **P7 渐进披露**：>100 行细则进 references；主文件 ≤ 500（目标 ≤ 300）
 - **P8 spec 合规**：name 动名词 + description ≤1024 + 第三人称 + 含触发短语 + 不复述流程
+- **P9 输出骨架按输出复用性判定**：skill 产出会跨调用被复用 / 被下游 skill 或脚本消费 → 必须有输出骨架；纯一次性说明性输出 → 可以不写，不受 P3"少即是多"的影响
 
 ## 1. 决策框架
 
@@ -27,7 +30,7 @@ description: Writes, revises, or audits SKILL.md files including frontmatter, re
 | 任务类型 | 走哪 |
 |---|---|
 | 新增 SKILL.md（含 references / scripts / assets） | engineering-skills |
-| 给现有 skill 加缺失 pattern（检查门 / Final Gate / 禁止输出表） | engineering-skills |
+| 给现有 skill 加缺失 pattern（检查门 / 输出骨架 / 禁止输出表） | engineering-skills |
 | 拆主文件到 references（progressive disclosure 重构） | engineering-skills |
 | 调整 description 让触发更准 | engineering-skills |
 | 审计 skill 是否合规 | engineering-skills |
@@ -91,17 +94,18 @@ description: Writes, revises, or audits SKILL.md files including frontmatter, re
 
 不知道选哪类时按工作流型走，并显式说明理由。
 
-### 2.4 落地 5 个设计模式
+### 2.4 落地设计模式
 
-加载 [design-patterns.md](references/design-patterns.md)。5 个 pattern 都要有具体落点（能引用到主文件 / reference 的具体行）：
+加载 [design-patterns.md](references/design-patterns.md)。D1/D4/D5/D6 必须有具体落点（能引用到主文件 / reference 的具体行）；D2/D3 是按需加强项，没有也正常，不要为了凑数硬加：
 
-| # | 模式 | 落点位置 | 必备元素 |
-|---|---|---|---|
-| **D1** | 动作化 | 每个步骤 | 动词起手（P6） |
-| **D2** | 检查门 | 流程节点 | 规则 + 检测 + 阻断条件 三件齐全 |
-| **D3** | 三层防御 | 结构骨架 | Core Principle 完整声明 + 步骤内自检引用编号 + Final Gate 扫描引用（P3） |
-| **D4** | 堵死逃逸 | 结尾区域 | 一张禁止输出表，列高频诱导短语 ≤6 条（不抄 H 项的活，能映射到 H 即删） |
-| **D5** | 渐进披露 | 全文容量 | >100 行细则进 references；主文件可扫描（P7） |
+| # | 模式 | 是否必做 | 落点位置 | 必备元素 |
+|---|---|---|---|---|
+| **D1** | 动作化 | 必做 | 每个步骤 | 动词起手（P6） |
+| **D4** | 堵死逃逸 | 必做 | 结尾区域 | 一张禁止输出表，覆盖真实高频偷懒话术，每条给替代动作 |
+| **D5** | 渐进披露 | 必做 | 全文容量 | >100 行细则进 references；主文件可扫描（P7） |
+| **D6** | 输出骨架 | 命中 P9 才必做 | 主文件末尾或 reference | 输出会被复用/被下游消费时给出章节固定的骨架 |
+| **D2** | 检查门 | 按需 | 流程节点 | 只在 AI 真实会抄近道、且一句"别说 X"讲不清时才加；规则 + 检测 + 阻断条件三件齐全 |
+| **D3** | 分层提醒 | 按需 | 结构骨架 | 默认一处声明（P3）；确有必要最多加到两层，不强求三层 |
 
 ### 2.5 扩展能力判定
 
@@ -140,7 +144,7 @@ description: Writes, revises, or audits SKILL.md files including frontmatter, re
 #### revise 子模式
 
 - 先读现有 SKILL.md 全文 + 所有 references，列出当前缺什么 / 多什么
-- 按 [anti-fragmentation.md](references/anti-fragmentation.md) §2 扫 4 类化石（信号 A/B/C/D），逐条给具体修复指令
+- 按 [anti-fragmentation.md](references/anti-fragmentation.md) §2 扫 5 类化石（信号 A-E），逐条给具体修复指令
 - 再做文件预算表，标注新增 / 修改 / 删除哪些文件
 - 拆分时保留原内容，只迁移位置；不删减用户改动
 - 拆完后主文件必须仍然自洽：用户只读主文件能跑完主流程
@@ -148,7 +152,7 @@ description: Writes, revises, or audits SKILL.md files including frontmatter, re
 #### audit 子模式
 
 - 加载 [audit-checklist.md](references/audit-checklist.md)，逐项核对
-- 加载 [anti-fragmentation.md](references/anti-fragmentation.md) §3，把 4 类化石追加为 Block 项
+- 加载 [anti-fragmentation.md](references/anti-fragmentation.md) §3，把 5 类化石追加为 Block 项
 - 输出三档：Pass / Warn / Block
 - 每个 Block 给具体修复建议（改哪一行、改成什么），不允许"整体看起来不错"
 
@@ -170,7 +174,7 @@ description: Writes, revises, or audits SKILL.md files including frontmatter, re
 
 ### 3.1 输出前硬阻断表（唯一完整声明）
 
-输出 skill 前任意一项命中 → 停下回对应步骤。下文 Final Gate 按编号引用，不复述：
+输出 skill 前任意一项命中 → 停下回对应步骤：
 
 | # | 硬阻断 | 触发信号 | 替代动作 |
 |---|---|---|---|
@@ -180,32 +184,24 @@ description: Writes, revises, or audits SKILL.md files including frontmatter, re
 | **H4** | 外来术语断层 | 主文件出现别的 skill 字面量但本文件无解释 | 加术语小词典或换本 skill 自有术语（P5） |
 | **H5** | frontmatter 不合规 | name 非动名词 / description > 1024 / 复述流程 | 按 P8 改 |
 | **H6** | 扩展能力命中未落地 | §2.5 决策树命中但配套文件缺失 | 落 `scripts/` / hook 配置 / `.mcp.json` / plugin |
+| **H7** | D6 命中却没有输出骨架 | 输出会被复用 / 被下游消费但 skill 里没有骨架章节 | 按 P9 补输出骨架（D6） |
 
 步骤编号含小数 / 章节维度交叉 / 禁止输出表过载等结构性化石，见 [anti-fragmentation.md](references/anti-fragmentation.md) 信号 A / C / E，revise / audit 子模式必扫。
 
-### 3.2 Final Gate
-
-输出前扫流程层级三件事（不重扫 H 表 / 禁止输出表，那是 §3.1 / §4 各自的事）。任一违规不得声称完成：
-
-1. **扫 5 模式落点**（§2.4 D1-D5）：每个 pattern 能引用到主文件 / reference 的具体行
-2. **扫子模式专属交付**：new → references 写满 + 外层索引登记；revise → 拆后主文件自洽 + 化石诊断已给修复指令（含 anti-fragmentation 信号 A-E）；audit → 每个 Block 有具体修复建议
-3. **扫验证段**（§2.7）：≥3 项实做，未做项写明原因
-
 ## 4. 共用禁止输出
-
-高频诱导短语 ≤6 条（H 项已覆盖的不重复列；frontmatter / 术语 / 维度交叉 / 编号小数等结构性诱因见 §3.1 + anti-fragmentation 速查）：
 
 | 禁止输出 | 替代动作 |
 |---|---|
-| "这个 skill 简单不需要检查门" | 写 ≥3 条阻断条件（D2） |
+| "这个 skill 简单不需要检查门" | 判断依据是 D2 的加入条件，不是"简单"就跳过判断（D2） |
 | "可以根据需要扩展" / "正文太长以后再拆" | §2.1 文件预算先行（H1） |
 | "其他规则参考别的 skill" / "详见某文档" | 用具体 `[X.md](path)` 链接（H1） |
 | "注意要 X" | 改成"搜索 X / 列出 X / 检查 X 是否符合 Y"（P6） |
 | "让 AI 自己算就行" / "靠 AI 自觉不会漏" | §2.5 决策树命中即配套落地（H6） |
-| "再加一层防御就稳了" / "Final Gate 多扫一遍 H 更稳" | 三层防御已是上限（P3）；H 表是单一来源（H3） |
+| "再加一层防御就稳了" | P3 默认单层；加第二层要"讲不清+流程长"两个条件都成立，不是"稳"就加 |
+| "这个 skill 输出随便写写就行" | 先判 P9：输出会被复用/下游消费就要有骨架（H7） |
 
 ## 5. 输出骨架
 
-完整模板见 [output-skeleton.md](references/output-skeleton.md)。核心段：子模式 / skill 契约 / 文件预算 / 规范核对 / 5 模式落点 / 扩展能力决策 / 实施 / 验证 / 残留。
+完整模板见 [output-skeleton.md](references/output-skeleton.md)。核心段：子模式 / skill 契约 / 文件预算 / 规范核对 / 设计模式落点（D1-D6）/ 扩展能力决策 / 实施 / 验证 / 残留。
 
 audit 子模式追加 Pass / Warn / Block 表 + 修复建议。

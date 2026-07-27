@@ -8,6 +8,7 @@
   },
   "files": [
     "bin",
+    "cursor/exercising-judgment",
     "cursor/building",
     "cursor/debugging",
     "cursor/designing-frontend",

@@ -2,7 +2,7 @@
 
 配合 reviewing-code/SKILL.md §2.3 使用。每个维度独立过，必须给出"已检查"或具体 finding。
 
-与 building/SKILL.md §3.1 R 表联动：正确性维度含 R1-R7 全部检查入口。
+与 building/SKILL.md §3 R 表联动：正确性维度含 R1-R7 全部检查入口。
 
 ---
 
