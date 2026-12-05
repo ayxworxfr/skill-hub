@@ -140,7 +140,7 @@ LLM 不在"遵守"规则，是在概率空间选下一个 token。Skill 设计�
 ## 目录结构
 
 ```
-.cursor/
+cursor/
 ├── README.md          # 本文件，对外介绍 + 路由
 ├── planning/
 │   ├── SKILL.md
@@ -173,42 +173,13 @@ LLM 不在"遵守"规则，是在概率空间选下一个 token。Skill 设计�
 
 ## 安装
 
-### 一键安装（推荐）
+安装（npx 复制或本地软链接）见仓库根目录的 [README](../README.md)。
 
-通过 `npx` 从 GitHub 拉取仓库，把 `cursor/` 里的 skill 平铺到本地 skill 目录：
-
-```bash
-# Claude Code · 用户级 → ~/.claude/skills/<skill>/
-npx -y --package=git+https://github.com/ayxworxfr/skill-hub.git skill-hub --force
-
-# Claude Code · 项目级 → <cwd>/.claude/skills/<skill>/
-npx -y --package=git+https://github.com/ayxworxfr/skill-hub.git skill-hub --project --force
-
-# Cursor · 用户级 → ~/.cursor/skills/<skill>/
-npx -y --package=git+https://github.com/ayxworxfr/skill-hub.git skill-hub --cursor --force
-
-# Cursor · 项目级 → <cwd>/.cursor/skills/<skill>/
-npx -y --package=git+https://github.com/ayxworxfr/skill-hub.git skill-hub --cursor --project --force
-```
-
-参数：
-
-| 参数 | 作用 |
-|---|---|
-| 默认 | 写入用户级 Claude 目录 |
-| `--project` | 改写到当前工作目录 |
-| `--cursor` | 改写到 `.cursor/skills/` 而非 `.claude/skills/` |
-| `--force` | 覆盖已存在同名 skill 目录（默认遇冲突跳过） |
-
-升级：直接重跑同一条 `npx` 命令（加 `--force` 覆盖旧版本）。
-
-### 手动安装
-
-把 `cursor/` 下各 skill 目录复制到目标位置：
+手动安装时，把 `cursor/` 下各 skill 目录复制到：
 
 - Claude Code：`~/.claude/skills/` 或项目内 `.claude/skills/`
 - Cursor：`~/.cursor/skills/` 或项目内 `.cursor/skills/`
-- 其他 AI 客户端：只要支持 Anthropic Agent Skills 标准（`SKILL.md` + frontmatter `name` + `description`）即可
+- 其他支持 Anthropic Agent Skills 标准的客户端
 
 ## 新增 / 修改 Skill
 

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  CARD_PATH, recall, readText, argOf, flag, tokenize,
+  CARD_PATH, CARD_TEMPLATE, recall, readText, argOf, flag, tokenize,
 } from './lib.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -14,7 +14,7 @@ if (!['private', 'group'].includes(audience)) {
 }
 
 const cardPath = String(argOf(argv, 'card', CARD_PATH));
-const templatePath = path.join(here, '..', 'assets', 'persona-card.template.md');
+const templatePath = CARD_TEMPLATE;
 const card = readText(cardPath, '');
 const usingTemplate = !card;
 const cardText = usingTemplate ? readText(templatePath, '（人格卡缺失）') : card;

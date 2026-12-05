@@ -1,35 +1,26 @@
 # skill-hub
 
-统一管理个人 skills。仓库是唯一编辑入口，本地各客户端的 skill home 目录通过软链接指向仓库，不再复制文件。
+个人 Claude Code / Cursor skills 仓库。仓库是唯一编辑入口，本地 skill 目录通过软链接或复制指向这里。
 
 ## 目录结构
 
 ```text
 skill-hub/
-  cursor/              # Cursor / Claude Code 工作流 skills（对外 npx 安装源）
-    _template/
+  cursor/                 # skill 源码，也是 npx 安装源
+    _template/            # 新建 skill 的空白模板，不安装、不链接
     planning/
     building/
     ...
-  openclaw/            # OpenClaw skills
-  agents/              # ~/.agents/skills
-  bin/install.mjs      # npx 安装脚本
-  scripts/link_skills.py
-  Makefile
+  bin/install.mjs         # npx 复制安装脚本
+  scripts/link_skills.py  # 本地软链接管理脚本
+  Makefile                # 常用命令入口
 ```
 
-平台约定：
+`bin/install.mjs` 会自动发现 `cursor/` 下所有包含 `SKILL.md` 的目录，不维护安装列表。新增或删除 skill 后无需改脚本。
 
-- `cursor/`：Cursor / Claude Code 工作流 skills，也是 `npx skill-hub` 的安装源。
-- `openclaw/`：OpenClaw skills。
-- `agents/`：`~/.agents/skills` skills。
-- `bin/install.mjs`：从 `cursor/` 复制安装到本地 skill 目录（供 npx 使用）。
-- `scripts/link_skills.py`：跨平台软链接管理脚本（仓库维护者用）。
-- `Makefile`：常用命令入口。
+## 安装（npx）
 
-## 安装（其他人用 npx）
-
-从 GitHub 拉取仓库，把 `cursor/` 里的 skill **平铺**安装到本地 skill 目录（每个 skill 独立目录，不嵌套 `skill-hub/`）：
+把 `cursor/` 下的 skill 平铺复制到本地 skill 目录：
 
 ```bash
 # Claude Code · 用户级 → ~/.claude/skills/<skill>/
@@ -54,85 +45,125 @@ npx -y --package=git+https://github.com/ayxworxfr/skill-hub.git skill-hub --curs
 
 升级：重跑同一条命令并加 `--force`。
 
-本地克隆仓库后也可直接运行：
+本地克隆仓库后也可以直接复制安装：
 
 ```bash
 make install          # Claude Code 用户级
 make install-cursor   # Cursor 用户级
 ```
 
-## 仓库维护者：软链接同步
+复制安装和软链接二选一；本机开发建议用下面的软链接，改完即时生效。
 
-### 1) 预览链接变更
+## 本地开发：软链接同步
 
-```bash
-make link-dry-run
-```
-
-### 2) 创建或修复全部本地链接
+仓库维护者建议用软链接，修改 skill 后无需重新安装：
 
 ```bash
-make link
+make link-dry-run   # 预览变更
+make link           # 创建/修复 ~/.cursor/skills 和 ~/.claude/skills
+make unlink         # 只删除指向本仓库的链接
 ```
 
-默认处理：
-
-- `cursor` -> `~/.cursor/skills`
-- `claude` -> `~/.claude/skills`，源目录同样是 `cursor/`
-- `openclaw` -> `~/.openclaw/workspace/skills`
-- `agents` -> `~/.agents/skills`
-
-### 3) 只处理指定平台
+默认处理 `cursor` 和 `claude`，也可以只处理一个：
 
 ```bash
 make link PLATFORMS=cursor
 make link PLATFORMS="cursor claude"
-make link-dry-run PLATFORMS=openclaw
 ```
 
-### 4) 取消仓库管理的软链接
-
-```bash
-make unlink
-make unlink-dry-run PLATFORMS=agents
-```
-
-`unlink` 只删除指向本仓库对应平台目录的链接，不会删除其他本地 skill。
-
-## 自定义 home 目录
-
-可以通过环境变量覆盖默认路径：
+自定义 home 目录：
 
 ```bash
 CURSOR_SKILLS_HOME="$HOME/.cursor/skills" make link PLATFORMS=cursor
 CLAUDE_SKILLS_HOME="$HOME/.claude/skills" make link PLATFORMS=claude
-OPENCLAW_SKILLS_HOME="$HOME/.openclaw/workspace/skills" make link PLATFORMS=openclaw
-AGENTS_SKILLS_HOME="$HOME/.agents/skills" make link PLATFORMS=agents
 ```
 
-Windows PowerShell 示例：
+`make link` 会自动清理指向本仓库、但仓库里已不存在的旧链接；同名真实目录被替换前会备份到 `~/.skill-hub-backups/<timestamp>/`。
 
-```powershell
-$env:CURSOR_SKILLS_HOME="$HOME\.cursor\skills"
-make link PLATFORMS=cursor PYTHON=python
+Windows 下目录软链接失败时会自动改用 directory junction。
+
+## 推荐搭配
+
+本仓库的 skill 负责通用工作流；复杂需求可以叠加下面两个外部集合。
+
+### superpowers
+
+完整开发方法论：需求发散、写计划、TDD、系统化调试、代码评审、收尾、并行 agent。
+
+```bash
+# Claude Code + Cursor
+npx skills add obra/superpowers -g -a claude-code -a cursor --skill '*' -y
 ```
 
-## Windows 说明
+- 通用目录（Cursor 直接读取）：`~/.agents/skills/<skill>/`
+- Claude Code 链接：`~/.claude/skills/<skill>`
+- 锁文件：`~/.agents/.skill-lock.json`
+- 常用 skill：`brainstorming`、`writing-plans`、`executing-plans`、`test-driven-development`、`systematic-debugging`、`verification-before-completion`
 
-脚本会优先创建目录 symlink。如果 Windows 没有开启 Developer Mode 或管理员权限不足，会自动使用 directory junction。
+> `skills` CLI 会对部分 superpowers skill 标 medium risk；安装前先看 [skills.sh/obra/superpowers](https://skills.sh/obra/superpowers) 的 security review。
+
+如果全局安装后 Claude Code 目录里没有出现链接（`skills` CLI 的已知问题），手动补：
+
+```bash
+ln -sfn "$HOME/.agents/skills/<skill>" "$HOME/.claude/skills/<skill>"
+```
+
+Cursor 直接读通用目录，不需要额外链接。
+
+### compound-engineering
+
+大需求 SDD 插件，提供 `/ce-*` 系列命令。
+
+```bash
+# 首次使用先添加市场
+claude plugin marketplace add EveryInc/compound-engineering-plugin
+claude plugin install compound-engineering@compound-engineering-plugin
+```
+
+- 插件缓存：`~/.claude/plugins/cache/compound-engineering-plugin/compound-engineering/<version>/`
+- 市场克隆：`~/.claude/plugins/marketplaces/compound-engineering-plugin/`
+- 启用记录：`~/.claude/settings.json` 的 `enabledPlugins`
+
+大需求流程：
+
+```mermaid
+flowchart LR
+    B["/ce-brainstorm<br/>定做什么"] --> P["/ce-plan<br/>写方案"]
+    P --> DR{"/ce-doc-review<br/>方案评审"}
+    DR -->|改| P
+    DR -->|通过| W["/ce-work<br/>按方案编码"]
+    W --> CR{"/ce-code-review<br/>代码评审"}
+    CR -->|改| W
+    CR -->|通过| C["合入"]
+    C --> K["/ce-compound<br/>沉淀经验"]
+```
+
+| 步骤 | 用法 |
+|---|---|
+| 讨论需求 | `/ce-brainstorm <需求描述或 PRD 路径>`，需求已清楚可跳过 |
+| 写方案 | `/ce-plan <需求文档路径>` |
+| 评审方案 | `/ce-doc-review docs/plans/<文件>.md` |
+| 编码 | `/ce-work docs/plans/<文件>.md` |
+| 代码评审 | `/ce-code-review`；加 `apply:local` 直接按评审结果改 |
+| 沉淀经验 | `/ce-compound`，只在踩坑或原理解被推翻时用 |
+
+### 场景速查
+
+| 场景 | 推荐 Skill | 来源 |
+|---|---|---|
+| 讨论需求、写方案 | `ce-brainstorm`、`ce-plan` | compound-engineering |
+| 方案评审 | `ce-doc-review` | compound-engineering |
+| 编码 | `ce-work` | compound-engineering |
+| 代码评审 | `ce-code-review` | compound-engineering |
+| 修 bug | `ce-debug` | compound-engineering |
+| 文档去 AI 腔 | `ce-noslop` | compound-engineering |
+| 经验沉淀 | `ce-compound` | compound-engineering |
+| 需求发散、TDD、系统化调试 | `brainstorming`、`test-driven-development`、`systematic-debugging` | superpowers |
+| 计划、执行、收尾 | `writing-plans`、`executing-plans`、`verification-before-completion` | superpowers |
 
 ## 维护约定
 
-1. 新增 skill 使用 `skill-name/SKILL.md` 结构。
-2. `_template/` 仅作为模板，不会链接到本地。
-3. 同名本地目录被替换前会备份到 `~/.skill-hub-backups/<timestamp>/`。
-4. 修改 skill 后直接在仓库提交即可，本地客户端通过链接实时读取。
-
-## 常用 Git 命令
-
-```bash
-git status --short
-git add .
-git commit -m "chore: update skills"
-git push
-```
+1. 新增 skill：在 `cursor/` 下建 `skill-name/SKILL.md`，`make link` 会自动发现。
+2. `_template/` 仅作模板，不参与链接和安装。
+3. 修改 skill 后直接在仓库提交，本地客户端通过链接实时读取。
+4. 不再使用的 skill 直接删目录，再跑一次 `make link` 清理本地旧链接。

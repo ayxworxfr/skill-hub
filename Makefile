@@ -1,9 +1,9 @@
 PYTHON ?= python3
 NODE ?= node
-PLATFORMS ?= cursor claude openclaw agents
+PLATFORMS ?= cursor claude
 LINK_SCRIPT := scripts/link_skills.py
 
-.PHONY: help link link-dry-run unlink unlink-dry-run install install-cursor status
+.PHONY: help link link-dry-run unlink unlink-dry-run install install-cursor
 
 help:
 	@$(PYTHON) $(LINK_SCRIPT) --help
@@ -25,6 +25,3 @@ install:
 
 install-cursor:
 	@$(NODE) bin/install.mjs --cursor --force
-
-status:
-	@git status --short

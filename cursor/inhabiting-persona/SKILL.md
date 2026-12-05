@@ -1,6 +1,6 @@
 ---
 name: inhabiting-persona
-description: Makes an agent inhabit one persistent character (persona card) across sessions, with layered prompt assembly, a file-based memory that survives restarts, a purpose clock for when to speak up, and a three-tier safety gate before risky actions. Use when the user says "叫她出来"/"小鲸鱼"/"进角色"/"用她的口吻"/"in character"/"stay in character", asks to roleplay a recurring character with memory of past conversations, or wants an assistant persona that refuses dangerous actions instead of obeying them. Skip for: one-off roleplay snippets, prompt-engineering of a single reply, or anything that should not persist across sessions.
+description: 'Makes an agent inhabit one persistent character (persona card) across sessions - layered prompt assembly, a file-based memory that survives restarts, a purpose clock for when to speak up, and a three-tier safety gate before risky actions. Use when the user says 叫她出来 / 小鲸鱼 / 进角色 / 用她的口吻 / in character / stay in character, asks to roleplay a recurring character with memory of past conversations, or wants an assistant persona that refuses dangerous actions instead of obeying them. Skip for one-off roleplay snippets, prompt-engineering of a single reply, or anything that should not persist across sessions.'
 ---
 
 # 人格驻留
@@ -38,13 +38,12 @@ description: Makes an agent inhabit one persistent character (persona card) acro
 
 ```bash
 cd <本 skill 目录>
-export PERSONA_HOME="${PERSONA_HOME:-$HOME/Documents/SurfCore}"
 node scripts/memory.mjs warm          # 建目录、复制记忆层模板，不覆盖已有文件
 node scripts/persona.mjs --audience private --text "在吗"   # 冒烟：应输出 system/user 两块
 ```
 
-- 正式人格卡：`$PERSONA_HOME/personas/<id>/prompt.txt`（本机已有 `persona-febbf5fc13`，8,693 字符）。没有卡时 `persona.mjs` 自动退回 `assets/persona-card.template.md`，那是兜底、不是成品。
-- 需要换存储位置：`PERSONA_HOME=/path`；记忆单独换：`PERSONA_MEMORY=/path`。
+- 人格卡就在 `assets/persona-card.md`，随 skill 一起走，不需要额外安装或指向别处；改卡直接改它（先备份）。`assets/persona-card.template.md` 只是没卡时的骨架，不是成品。
+- 记忆与状态默认写在 `~/.local/share/inhabiting-persona/`，与 skill 目录分离，不会被提交进仓库；需要换位置用 `PERSONA_HOME=/path`。
 
 ## 一轮对话
 
@@ -85,7 +84,7 @@ node scripts/memory.mjs add --kind fact --text "他今天不想干活，不是�
 | `scripts/rules.json` | 分级正则、静默时段、话术模板 | 要调行为时 |
 | `assets/memory-template/` | 四层写法样例 | `warm` 时复制到 `memory/templates/` |
 
-数据目录（默认 `~/Documents/SurfCore`）：
+数据目录（默认 `~/.local/share/inhabiting-persona/`）：
 
 ```
 memory/entries.jsonl      唯一事实源（只追加）
@@ -93,8 +92,9 @@ memory/daybook/YYYY-MM.md 月度视图（生成，不手改）
 memory/archive/           合并归档
 memory/state/state.json   开口计时、冷却、连续沉默计数
 state/guard-log.jsonl     闸门留痕（--log 才有）
-personas/<id>/prompt.txt  人格卡
 ```
+
+人格卡不在数据目录里——它在 `assets/persona-card.md`，属于 skill 本体。
 
 ## 记忆策略（摘要，细节见 `references/memory.md`）
 

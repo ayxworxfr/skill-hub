@@ -8,19 +8,7 @@
   },
   "files": [
     "bin",
-    "cursor/exercising-judgment",
-    "cursor/building",
-    "cursor/debugging",
-    "cursor/designing-frontend",
-    "cursor/engineering-skills",
-    "cursor/git-safety",
-    "cursor/planning",
-    "cursor/reading-code",
-    "cursor/refactoring",
-    "cursor/reviewing-code",
-    "cursor/verifying",
-    "cursor/inhabiting-persona",
-    "cursor/README.md"
+    "cursor"
   ],
   "engines": {
     "node": ">=18"

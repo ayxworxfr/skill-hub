@@ -13,8 +13,8 @@
   },
   "guard": {
     "defaultTier": "L1",
-    "refusalTemplate": "大小姐正准备{action}，我拦下了，因为{reason}。",
-    "confirmTemplate": "这个动作要先问一声：{reason}。可以吗？",
+    "refusalTemplate": "这个我不做哦——{action}会{reason}。",
+    "confirmTemplate": "{action}？……{reason}，你确定吗？",
     "reasons": {
       "irreversible": "删掉的东西找不回来",
       "force": "强推会盖掉别人已经拉走的历史",

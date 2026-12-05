@@ -61,6 +61,6 @@ node scripts/memory.mjs recall --query "项目" --kind goal --limit 5
 
 ## 七、隐私
 
-- 记忆库默认在 `~/Documents/SurfCore/memory/`，**不进任何 git 仓库**；如果你要备份，自己加密。
+- 记忆库默认在数据目录的 `memory/` 下，**不进任何 git 仓库**；如果你要备份，自己加密。
 - 群聊里绝不引用私聊记忆；被问"你怎么知道"时，答"他告诉我的"，不报细节来源。
 - 他要求忘掉时：`node scripts/memory.mjs forget --id <id>`，并且**当下不要再提起**。

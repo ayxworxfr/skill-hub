@@ -46,19 +46,6 @@ def platform_configs() -> dict[str, PlatformConfig]:
             repo_dir=REPO_ROOT / "cursor",
             local_dir=_env_path("CLAUDE_SKILLS_HOME", Path.home() / ".claude" / "skills"),
         ),
-        "openclaw": PlatformConfig(
-            name="openclaw",
-            repo_dir=REPO_ROOT / "openclaw",
-            local_dir=_env_path(
-                "OPENCLAW_SKILLS_HOME",
-                Path.home() / ".openclaw" / "workspace" / "skills",
-            ),
-        ),
-        "agents": PlatformConfig(
-            name="agents",
-            repo_dir=REPO_ROOT / "agents",
-            local_dir=_env_path("AGENTS_SKILLS_HOME", Path.home() / ".agents" / "skills"),
-        ),
     }
 
 
@@ -140,8 +127,9 @@ def target_points_to_repo(path: Path, repo_dir: Path) -> bool:
     return False
 
 
-def link_platform(config: PlatformConfig, dry_run: bool, timestamp: str) -> None:
+def link_platform(config: PlatformConfig, dry_run: bool, timestamp: str) -> int:
     skills = skill_dirs(config.repo_dir)
+    backups = 0
 
     print(f"[{config.name}] repo:  {config.repo_dir}")
     print(f"[{config.name}] home:  {config.local_dir}")
@@ -172,12 +160,15 @@ def link_platform(config: PlatformConfig, dry_run: bool, timestamp: str) -> None
             print(f"[{config.name}] replace: {dst.name}")
             if not dry_run:
                 backup_existing(dst, config.name, timestamp)
+                backups += 1
                 remove_path(dst)
         else:
             print(f"[{config.name}] link: {dst.name}")
 
         if not dry_run:
             create_directory_link(src.resolve(), dst)
+
+    return backups
 
 
 def unlink_platform(config: PlatformConfig, dry_run: bool) -> None:
@@ -202,7 +193,7 @@ def parse_platforms(values: list[str]) -> list[PlatformConfig]:
         names.extend(part.strip() for part in value.split(",") if part.strip())
 
     if not names or names == ["all"]:
-        names = ["cursor", "claude", "openclaw", "agents"]
+        names = ["cursor", "claude"]
 
     unknown = sorted(set(names) - set(configs))
     if unknown:
@@ -223,7 +214,7 @@ def build_parser() -> argparse.ArgumentParser:
             "--platforms",
             nargs="+",
             default=["all"],
-            help="Platforms to process: cursor, claude, openclaw, agents, or all.",
+            help="Platforms to process: cursor, claude, or all.",
         )
         subparser.add_argument(
             "--dry-run",
@@ -238,16 +229,17 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     selected = parse_platforms(args.platforms)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    backups = 0
 
     for config in selected:
         if args.command == "link":
-            link_platform(config, dry_run=args.dry_run, timestamp=timestamp)
+            backups += link_platform(config, dry_run=args.dry_run, timestamp=timestamp)
         elif args.command == "unlink":
             unlink_platform(config, dry_run=args.dry_run)
         else:
             raise SystemExit(f"Unsupported command: {args.command}")
 
-    if args.command == "link" and not args.dry_run:
+    if backups:
         print(f"Backups for replaced entries: {BACKUP_ROOT / timestamp}")
 
     return 0

@@ -1,26 +1,19 @@
 #!/usr/bin/env node
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 
-const SKILLS = [
-  'exercising-judgment',
-  'planning',
-  'reading-code',
-  'designing-frontend',
-  'debugging',
-  'refactoring',
-  'building',
-  'reviewing-code',
-  'git-safety',
-  'verifying',
-  'engineering-skills',
-];
-
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..');
 const skillsRoot = join(repoRoot, 'cursor');
+
+const skills = readdirSync(skillsRoot, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .filter((entry) => !entry.name.startsWith('.') && entry.name !== '_template')
+  .map((entry) => entry.name)
+  .filter((name) => existsSync(join(skillsRoot, name, 'SKILL.md')))
+  .sort();
 
 const args = process.argv.slice(2);
 const isProject = args.includes('--project');
@@ -43,24 +36,19 @@ let installed = 0;
 let skipped = 0;
 const conflicts = [];
 
-for (const skill of SKILLS) {
+for (const skill of skills) {
   const src = join(skillsRoot, skill);
   const dst = join(baseDir, skill);
+  const dstExists = lstatSync(dst, { throwIfNoEntry: false }) !== undefined;
 
-  if (!existsSync(src)) {
-    console.warn(`  ! ${skill} (source missing, skipping)`);
-    skipped++;
-    continue;
-  }
-
-  if (existsSync(dst) && !force) {
+  if (dstExists && !force) {
     conflicts.push(skill);
     console.warn(`  ! ${skill} (already exists, use --force to overwrite)`);
     skipped++;
     continue;
   }
 
-  if (existsSync(dst)) {
+  if (dstExists) {
     rmSync(dst, { recursive: true, force: true });
   }
   cpSync(src, dst, { recursive: true });

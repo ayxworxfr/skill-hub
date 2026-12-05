@@ -4,13 +4,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const SKILL_DIR = path.resolve(HERE, '..');
+// 数据（记忆、状态）写在外部，默认在系统数据目录；人格卡随 skill 一起走。
 export const ROOT = process.env.PERSONA_HOME
-  || path.join(os.homedir(), 'Documents', 'SurfCore');
+  || path.join(os.homedir(), '.local', 'share', 'inhabiting-persona');
 export const MEMORY_DIR = process.env.PERSONA_MEMORY || path.join(ROOT, 'memory');
 export const STATE_DIR = process.env.PERSONA_STATE || path.join(ROOT, 'state');
 export const CARD_PATH = process.env.PERSONA_CARD
-  || path.join(ROOT, 'personas', 'persona-febbf5fc13', 'prompt.txt');
+  || path.join(SKILL_DIR, 'assets', 'persona-card.md');
+export const CARD_TEMPLATE = path.join(SKILL_DIR, 'assets', 'persona-card.template.md');
 export const ENTRIES = path.join(MEMORY_DIR, 'entries.jsonl');
 export const STATE_FILE = path.join(STATE_DIR, 'state.json');
 export const RULES_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), 'rules.json');
