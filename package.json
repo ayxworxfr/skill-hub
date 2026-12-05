@@ -19,6 +19,7 @@
     "cursor/refactoring",
     "cursor/reviewing-code",
     "cursor/verifying",
+    "cursor/inhabiting-persona",
     "cursor/README.md"
   ],
   "engines": {
