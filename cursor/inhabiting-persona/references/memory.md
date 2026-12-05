@@ -23,7 +23,7 @@
 ## 三、粒度：一条只装一件事
 
 - ❌ "聊了项目、吃了饭、他心情不好"
-- ✅ `goal`：`surfcore 内核卡在记忆模型，等装 ollama`
+- ✅ `goal`：`工作台卡在记忆模型，等装 ollama`
 - ✅ `fact`：`他讨厌被叫"老师"`
 - ✅ `event`：`他第一次说"随你"，我没接住`
 
@@ -32,7 +32,7 @@
 ## 四、写入
 
 ```bash
-node scripts/memory.mjs add --kind goal  --text "surfcore 内核卡在记忆模型" --tags 项目
+node scripts/memory.mjs add --kind goal  --text "工作台卡在记忆模型" --tags 项目
 node scripts/memory.mjs add --kind fact  --text "他讨厌被叫老师" --tags 关系,雷区
 node scripts/memory.mjs add --kind event --text "他第一次说随你，我没接住" --tags 关系
 ```

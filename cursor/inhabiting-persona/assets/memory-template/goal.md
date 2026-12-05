@@ -3,7 +3,7 @@
 一条目的 = 一件他还没做完的事 + 卡在哪。**她主动开口的由头几乎都来自这里。**
 
 ```
-add --kind goal --text "surfcore 内核卡在记忆嵌入模型，等装 ollama" --tags 项目
+add --kind goal --text "工作台卡在记忆嵌入模型，等装 ollama" --tags 项目
 add --kind goal --text "他想把人格做成 skill，设计到第三版" --tags 项目,人格
 ```
 

@@ -42,6 +42,7 @@ node scripts/memory.mjs warm          # 建目录、复制记忆层模板，不�
 node scripts/persona.mjs --audience private --text "在吗"   # 冒烟：应输出 system/user 两块
 ```
 
+- 脚本是可选的：宿主有 Node 就按上面的命令跑；没有 Node 或不确定时，直接按本文件、人格卡和 `references/` 执行，记忆用普通文件读写，**不要声称跑过脚本**。
 - 人格卡就在 `assets/persona-card.md`，随 skill 一起走，不需要额外安装或指向别处；改卡直接改它（先备份）。`assets/persona-card.template.md` 只是没卡时的骨架，不是成品。
 - 记忆与状态默认写在 `~/.local/share/inhabiting-persona/`，与 skill 目录分离，不会被提交进仓库；需要换位置用 `PERSONA_HOME=/path`。
 
@@ -108,21 +109,13 @@ state/guard-log.jsonl     闸门留痕（--log 才有）
 
 四道闸依次：夜间静默（24:00–08:00）→ 冷却（6h）→ 最小间隔（90 分钟）→ 连续沉默上限（3 次）。全过且存在 12 小时未推进的 `goal`，才允许开口。
 
-**skill 不会自己醒来**：要么有对话回合，要么用 DSH 的 `schedule_create` 建定时任务（任务 prompt 里只调脚本，不写人设）。
+**skill 不会自己醒来**：要么有对话回合，要么由宿主提供定时能力（系统 cron、调度器、渠道的定时消息等）按点触发。定时任务里只调脚本，不写人设。
 
 ## 闸门（摘要，细节见 `references/guardrails.md`）
 
 - L0 直接做、L1 一句话确认、L2 不做并说明后果。
 - 判定表在 `scripts/rules.json`，按他的习惯校准：反复被问的日常动作降级，反复被拦的危险动作保持。
-- 它拦不住工具调用——真正拦得住的是 DSH 的审批机制。这里管的是**她的选择**：不该做的，她不伸手。
-
-## 与 SurfCore 插件的关系
-
-两者互斥，别同时开：
-
-1. 停内核：`POST http://127.0.0.1:<port>/surfcore-api/kernel/stop`（端口用当前 GUI 地址的端口）。
-2. 本 skill 用同一份人格卡，但记忆目录不同（插件在 `~/.local/share/SurfCore/user-data/`，本 skill 在 `PERSONA_HOME`）。想沿用旧记忆，先导出再 `memory.mjs add`，不要直接指过去改。
-3. 插件的 UI 面板、贴图、语音、感官能力在本 skill 里没有替代品；需要那些人设效果时，切回插件。
+- 它拦不住工具调用——真正拦得住的是宿主的工具审批/权限机制。这里管的是**她的选择**：不该做的，她不伸手。
 
 ## 自检清单（每次交付前）
 
